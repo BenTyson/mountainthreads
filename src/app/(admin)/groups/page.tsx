@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import prisma from "@/lib/db";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import { CreateGroupButton } from "@/components/admin/create-group-button";
 import { ArchiveGroupButton } from "@/components/admin/archive-group-button";
@@ -79,6 +80,8 @@ async function getGroups(search?: string, status?: string, sort?: string) {
 }
 
 export default async function GroupsPage({ searchParams }: PageProps) {
+  await requireAdminPage();
+
   const { search, status, sort } = await searchParams;
   const groups = await getGroups(search, status, sort);
 

@@ -2,6 +2,7 @@ import { Header } from "@/components/admin/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, CheckCircle, Clock, Archive, CalendarDays, ArrowRight } from "lucide-react";
 import prisma from "@/lib/db";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 import { StatusIcons } from "@/components/admin/status-icons";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,8 @@ async function getStats() {
 }
 
 export default async function DashboardPage() {
+  await requireAdminPage();
+
   const stats = await getStats();
 
   return (

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { requireAdminApi } from "@/lib/auth";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const denied = await requireAdminApi();
+    if (denied) return denied;
+
     const { id } = await params;
     const group = await prisma.group.findUnique({
       where: { id },
@@ -48,6 +52,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const denied = await requireAdminApi();
+    if (denied) return denied;
+
     const { id } = await params;
     const body = await request.json();
 
@@ -94,6 +101,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const denied = await requireAdminApi();
+    if (denied) return denied;
+
     const { id } = await params;
     await prisma.group.delete({ where: { id } });
     return NextResponse.json({ success: true });

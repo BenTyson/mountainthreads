@@ -11,6 +11,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import prisma from "@/lib/db";
+import { requireAdminPage } from "@/lib/auth";
 import Link from "next/link";
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,8 @@ async function getArchivedGroups() {
 }
 
 export default async function ArchivedPage() {
+  await requireAdminPage();
+
   const groups = await getArchivedGroups();
 
   return (

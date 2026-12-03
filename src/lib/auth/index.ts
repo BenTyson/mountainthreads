@@ -1,9 +1,11 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { NextResponse } from "next/server";
+import prisma from "@/lib/db";
 import { AUTH_COOKIE_NAME } from "@/lib/constants";
-
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || "fallback-secret-change-me";
+import { getJwtSecret } from "@/lib/auth/secret";
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
@@ -17,12 +19,20 @@ export async function verifyPassword(
 }
 
 export function createToken(adminId: string): string {
-  return jwt.sign({ adminId }, JWT_SECRET, { expiresIn: "7d" });
+  return jwt.sign({ adminId }, getJwtSecret(), {
+    algorithm: "HS256",
+    expiresIn: "7d",
+  });
 }
 
 export function verifyToken(token: string): { adminId: string } | null {
+  const secret = getJwtSecret();
   try {
-    return jwt.verify(token, JWT_SECRET) as { adminId: string };
+    const payload = jwt.verify(token, secret, { algorithms: ["HS256"] });
+    if (typeof payload === "string" || typeof payload.adminId !== "string") {
+      return null;
+    }
+    return { adminId: payload.adminId };
   } catch {
     return null;
   }
@@ -52,5 +62,25 @@ export async function getAuthToken(): Promise<string | null> {
 export async function getCurrentAdmin(): Promise<{ adminId: string } | null> {
   const token = await getAuthToken();
   if (!token) return null;
-  return verifyToken(token);
+
+  const payload = verifyToken(token);
+  if (!payload) return null;
+
+  // A valid token is not enough: the admin must still exist
+  const admin = await prisma.admin.findUnique({
+    where: { id: payload.adminId },
+    select: { id: true },
+  });
+  return admin ? { adminId: admin.id } : null;
+}
+
+// For admin pages. Call in every page: layouts don't re-run on client navigation.
+export async function requireAdminPage(): Promise<void> {
+  if (!(await getCurrentAdmin())) redirect("/login");
+}
+
+// For API routes. Returns a 401 response to send back, or null if allowed.
+export async function requireAdminApi(): Promise<NextResponse | null> {
+  if (await getCurrentAdmin()) return null;
+  return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 }

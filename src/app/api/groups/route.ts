@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { requireAdminApi } from "@/lib/auth";
 
 function generateSlug(name: string): string {
   return name
@@ -10,6 +11,9 @@ function generateSlug(name: string): string {
 
 export async function GET() {
   try {
+    const denied = await requireAdminApi();
+    if (denied) return denied;
+
     const groups = await prisma.group.findMany({
       where: { archived: false },
       orderBy: { createdAt: "desc" },
@@ -31,6 +35,9 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const denied = await requireAdminApi();
+    if (denied) return denied;
+
     const body = await request.json();
     const { name, leaderName, leaderEmail, expectedSize } = body;
 

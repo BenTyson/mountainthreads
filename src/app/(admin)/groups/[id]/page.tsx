@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Header } from "@/components/admin/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import prisma from "@/lib/db";
+import { requireAdminPage } from "@/lib/auth";
 import { GroupActions } from "@/components/admin/group-actions";
 import { GroupNotes } from "@/components/admin/group-notes";
 import { SubmissionsTable } from "@/components/admin/submissions-table";
@@ -37,6 +38,8 @@ async function getGroup(id: string) {
 }
 
 export default async function GroupDetailPage({ params }: PageProps) {
+  await requireAdminPage();
+
   const { id } = await params;
   const group = await getGroup(id);
 
